@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
 import { Pill, Plus, Wallet } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
+import ExpenseDialog from '@/components/expenses/ExpenseDialog'
 import { usePet } from '@/lib/pet-context'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -14,7 +16,9 @@ import {
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
-import { todayISO } from '@/lib/dates'
+import { appendNote } from '@/lib/dailyLogs'
+import { currentMonth, formatMonth, todayISO } from '@/lib/dates'
+import { formatMoney, loadMonthTotal } from '@/lib/expenses'
 import { loadTodayDoses, markDoseGiven, unmarkDose, type TodayDose } from '@/lib/doses'
 import { errorMessage } from '@/lib/errors'
 
@@ -26,6 +30,13 @@ function TodayPage() {
   const [savingId, setSavingId] = useState<string | null>(null) // a scheduleId, or null
   // Kept apart from `error`: a failed tick shows a message but keeps the list visible
   const [saveError, setSaveError] = useState<string | null>(null)
+  const navigate = useNavigate()
+  // null = still loading (or failed: the card then shows a dash)
+  const [monthTotal, setMonthTotal] = useState<number | null>(null)
+  const [addingExpense, setAddingExpense] = useState(false)
+  const [note, setNote] = useState('')
+  const [noteSaving, setNoteSaving] = useState(false)
+  const [noteStatus, setNoteStatus] = useState<{ ok: boolean; text: string } | null>(null)
 
   const loadDoses = useCallback(async () => {
     try {
@@ -38,6 +49,35 @@ function TodayPage() {
   useEffect(() => {
     void loadDoses()
   }, [loadDoses])
+
+  const loadTotal = useCallback(async () => {
+    try {
+      setMonthTotal(await loadMonthTotal(pet.id, currentMonth()))
+    } catch (err) {
+      console.error(err)
+    }
+  }, [pet.id])
+
+  useEffect(() => {
+    void loadTotal()
+  }, [loadTotal])
+
+  // Adds the note to today's log, with the time in front
+  async function saveNote(event: FormEvent) {
+    event.preventDefault()
+    if (!note.trim()) return
+    setNoteSaving(true)
+    setNoteStatus(null)
+    try {
+      await appendNote(pet.id, todayISO(), note)
+      setNote('')
+      setNoteStatus({ ok: true, text: "Added to today's log" })
+    } catch (err) {
+      setNoteStatus({ ok: false, text: errorMessage(err, 'Could not save the note') })
+    } finally {
+      setNoteSaving(false)
+    }
+  }
 
   // While loading, count as an empty list so the summary shows 0/0
   const list = doses ?? []
@@ -90,9 +130,11 @@ function TodayPage() {
         <Card>
           <CardContent>
             <p className="text-xs tracking-wide text-muted-foreground uppercase">
-              Spent in Oct
+              Spent in {formatMonth(currentMonth(), true)}
             </p>
-            <p className="text-3xl font-semibold tracking-tight">R$ 482</p>
+            <p className="text-3xl font-semibold tracking-tight">
+              {monthTotal === null ? '–' : formatMoney(monthTotal)}
+            </p>
           </CardContent>
         </Card>
       </section>
@@ -151,22 +193,40 @@ function TodayPage() {
           <CardTitle>Quick note</CardTitle>
           <CardDescription>Appetite, mood, anything for the vet</CardDescription>
         </CardHeader>
-        <CardContent className="flex gap-2">
-          <Input placeholder="Ate everything, very playful…" />
-          <Button>
-            <Plus /> Save
-          </Button>
+        <CardContent className="flex flex-col gap-2">
+          <form onSubmit={saveNote} className="flex gap-2">
+            <Input
+              aria-label="Quick note"
+              placeholder="Ate everything, very playful…"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+            <Button type="submit" disabled={noteSaving || !note.trim()}>
+              <Plus /> {noteSaving ? 'Saving…' : 'Save'}
+            </Button>
+          </form>
+          {noteStatus && (
+            <p className={noteStatus.ok ? 'text-sm text-muted-foreground' : 'text-sm text-destructive'}>
+              {noteStatus.text}
+            </p>
+          )}
         </CardContent>
       </Card>
 
       <div className="flex gap-2">
-        <Button className="flex-1">
+        <Button className="flex-1" onClick={() => setAddingExpense(true)}>
           <Wallet /> Add expense
         </Button>
-        <Button variant="outline" className="flex-1">
+        <Button variant="outline" className="flex-1" onClick={() => navigate('/log')}>
           View history
         </Button>
       </div>
+
+      <ExpenseDialog
+        editing={addingExpense ? 'new' : null}
+        onClose={() => setAddingExpense(false)}
+        onSaved={() => void loadTotal()}
+      />
     </div>
   )
 }
