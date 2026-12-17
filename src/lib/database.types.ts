@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       daily_logs: {
         Row: {
+          appetite: string | null
           extra_medications: string | null
           id: string
           log_date: string
@@ -23,8 +24,10 @@ export type Database = {
           pet_id: string
           symptoms: string[]
           updated_at: string
+          weight_kg: number | null
         }
         Insert: {
+          appetite?: string | null
           extra_medications?: string | null
           id?: string
           log_date: string
@@ -32,8 +35,10 @@ export type Database = {
           pet_id: string
           symptoms?: string[]
           updated_at?: string
+          weight_kg?: number | null
         }
         Update: {
+          appetite?: string | null
           extra_medications?: string | null
           id?: string
           log_date?: string
@@ -41,6 +46,7 @@ export type Database = {
           pet_id?: string
           symptoms?: string[]
           updated_at?: string
+          weight_kg?: number | null
         }
         Relationships: [
           {

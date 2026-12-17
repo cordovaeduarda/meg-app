@@ -6,8 +6,17 @@ export type DailyLog = Tables<'daily_logs'>
 export type DailyLogFields = { 
     symptoms: string[],
     extra_medications: string | null,
-    notes: string | null
+    notes: string | null,
+    appetite: Appetite | null,
+    weight_kg: number | null
 }
+
+// How much she ate, on a fixed scale (the database only accepts these)
+export const APPETITES = ['none', 'low', 'normal', 'high'] as const
+export type Appetite = (typeof APPETITES)[number]
+
+// One day in the history overview
+export type LogSummary = Pick<DailyLog, 'log_date' | 'symptoms' | 'appetite' | 'weight_kg' | 'notes' | 'extra_medications'>
 
 //given a pet id and a date, returns that day's log, or
 //null if there isn't one
@@ -25,20 +34,50 @@ export async function loadDailyLog (petId: string, date: string): Promise<DailyL
 }
 
 //given a pet id, date and the three fields, creates or
-//updates that day's row
-
-export async function saveDailyLog (petId: string, date: string, fields: DailyLogFields) {
-    const { error } = await supabase
+//updates that day's row, and returns the row as saved
+export async function saveDailyLog (petId: string, date: string, fields: DailyLogFields): Promise<DailyLog> {
+    const { data, error } = await supabase
         .from('daily_logs')
         .upsert({
             pet_id: petId,
             log_date: date,
-            symptoms: fields.symptoms,
-            extra_medications: fields.extra_medications,
-            notes: fields.notes,
+            ...fields,
             updated_at: new Date().toISOString()
         }, { onConflict: 'pet_id,log_date' })
+        .select()
+        .single()
 
     if (error) throw error
 
+    return data
+}
+
+// Adds a line to a day's notes (the Quick note on the Today page),
+// keeping what's already there: symptoms, extra medication and earlier notes
+export async function appendNote (petId: string, date: string, text: string) {
+    const log = await loadDailyLog(petId, date)
+    const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+    const line = `${time} ${text.trim()}`
+
+    await saveDailyLog(petId, date, {
+        symptoms: log?.symptoms ?? [],
+        extra_medications: log?.extra_medications ?? null,
+        notes: log?.notes ? `${log.notes}\n${line}` : line,
+        appetite: (log?.appetite as Appetite | null) ?? null,
+        weight_kg: log?.weight_kg ?? null,
+    })
+}
+
+// Every logged day from `from` ('YYYY-MM-DD') to today, oldest first
+export async function loadLogsSince (petId: string, from: string): Promise<LogSummary[]> {
+    const { data, error } = await supabase
+        .from('daily_logs')
+        .select('log_date, symptoms, appetite, weight_kg, notes, extra_medications')
+        .eq('pet_id', petId)
+        .gte('log_date', from)
+        .order('log_date')
+
+    if (error) throw error
+
+    return data
 }

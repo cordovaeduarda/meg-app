@@ -1,28 +1,48 @@
 import { useState, type FormEvent } from 'react'
 import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { saveDailyLog, type DailyLog } from '@/lib/dailyLogs'
+import { APPETITES, saveDailyLog, type Appetite, type DailyLog } from '@/lib/dailyLogs'
 import { errorMessage } from '@/lib/errors'
 import { usePet } from '@/lib/pet-context'
 
 // Fixed list so the same symptom is always spelled the same way,
 // which makes it possible to count them later ("3 vomits this week")
-const SYMPTOMS = ['Vomit', 'Diarrhea', 'No appetite', 'Lethargy', 'Coughing', 'Itching']
+const SYMPTOMS = ['Vomit', 'Diarrhea', 'Lethargy', 'Coughing', 'Itching', 'Pain']
+
+const APPETITE_LABELS: Record<Appetite, string> = {
+  none: "Didn't eat",
+  low: 'Ate a little',
+  normal: 'Normal',
+  high: 'Ate a lot',
+}
+
+// '8,45' or '8.45' → 8.45; '' → null; anything else → undefined (invalid)
+function parseWeight(text: string) {
+  if (!text.trim()) return null
+  const kg = Number(text.trim().replace(',', '.'))
+  return Number.isFinite(kg) && kg > 0 && kg < 1000 ? Math.round(kg * 100) / 100 : undefined
+}
 
 type LogFormProps = {
   log: DailyLog | null // null = nobody has logged this day yet → empty form
   date: string // 'YYYY-MM-DD'
+  onSaved?: () => void
 }
 
-function LogForm({ log, date }: LogFormProps) {
+function LogForm({ log, date, onSaved }: LogFormProps) {
   const pet = usePet()
   // Starting values come from the loaded log, or are empty when there's none.
   // They're only read once: LogPage gives this form key={date}, so a new day = a new form
   const [symptoms, setSymptoms] = useState<string[]>(log?.symptoms ?? [])
   const [extraMedications, setExtraMedications] = useState(log?.extra_medications ?? '')
   const [notes, setNotes] = useState(log?.notes ?? '')
+  const [appetite, setAppetite] = useState<Appetite | null>((log?.appetite as Appetite | null) ?? null)
+  const [weight, setWeight] = useState(log?.weight_kg != null ? String(log.weight_kg).replace('.', ',') : '')
+  // When the log was last saved (by anyone sharing the pet); null = never
+  const [lastEdited, setLastEdited] = useState(log?.updated_at ?? null)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -37,18 +57,27 @@ function LogForm({ log, date }: LogFormProps) {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    const weightKg = parseWeight(weight)
+    if (weightKg === undefined) {
+      setError('Weight should be a number in kg, like 8,45')
+      return
+    }
     setSaving(true)
     setSaved(false)
     setError(null)
 
     try {
-      await saveDailyLog(pet.id, date, {
+      const saved = await saveDailyLog(pet.id, date, {
         symptoms,
         // Empty box → null, so "nothing written" is stored one way only
         extra_medications: extraMedications.trim() || null,
         notes: notes.trim() || null,
+        appetite,
+        weight_kg: weightKg,
       })
+      setLastEdited(saved.updated_at)
       setSaved(true)
+      onSaved?.()
     } catch (err) {
       setError(errorMessage(err, 'Could not save the log'))
     } finally {
@@ -59,9 +88,37 @@ function LogForm({ log, date }: LogFormProps) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 text-sm font-medium">Appetite</legend>
+        <div className="flex flex-wrap gap-2">
+          {APPETITES.map((value) => {
+            const on = appetite === value
+            return (
+              <Button
+                key={value}
+                type="button"
+                size="sm"
+                variant={on ? 'default' : 'outline'}
+                aria-pressed={on}
+                className="rounded-full"
+                // Tapping the chosen one again clears it
+                onClick={() => {
+                  setSaved(false)
+                  setAppetite(on ? null : value)
+                }}
+              >
+                {on && <Check />}
+                {APPETITE_LABELS[value]}
+              </Button>
+            )
+          })}
+        </div>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">Symptoms</legend>
         <div className="flex flex-wrap gap-2">
-          {SYMPTOMS.map((name) => {
+          {/* Also shows symptoms saved before the list changed, so they can still be removed */}
+          {[...SYMPTOMS, ...symptoms.filter((s) => !SYMPTOMS.includes(s))].map((name) => {
             const on = symptoms.includes(name)
             return (
               <Button
@@ -80,6 +137,21 @@ function LogForm({ log, date }: LogFormProps) {
           })}
         </div>
       </fieldset>
+
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="weight">Weight in kg (optional)</Label>
+        <Input
+          id="weight"
+          inputMode="decimal"
+          placeholder="8,45"
+          className="max-w-32"
+          value={weight}
+          onChange={(e) => {
+            setSaved(false)
+            setWeight(e.target.value)
+          }}
+        />
+      </div>
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="extra-medications">Extra medication</Label>
@@ -114,9 +186,18 @@ function LogForm({ log, date }: LogFormProps) {
         <Button type="submit" size="lg" disabled={saving}>
           {saving ? 'Saving…' : 'Save log'}
         </Button>
-        {saved && (
+        {saved ? (
           <span className="flex items-center gap-1 text-sm text-muted-foreground">
             <Check className="size-4" /> Saved
+          </span>
+        ) : lastEdited && (
+          <span className="text-sm text-muted-foreground">
+            Last edited {new Date(lastEdited).toLocaleString('en-US', {
+              month: 'short',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
           </span>
         )}
       </div>
