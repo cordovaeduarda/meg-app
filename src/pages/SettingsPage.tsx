@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { LogOut, Mail, UserPlus, X } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
+import RemindersCard from '@/components/settings/RemindersCard'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -86,6 +87,8 @@ function SettingsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow="Settings" title="Sharing" />
+
+      <RemindersCard />
 
       <Card>
         <CardHeader>

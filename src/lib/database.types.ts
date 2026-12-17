@@ -26,6 +26,7 @@ export type Database = {
           updated_at: string
           weight_kg: number | null
         }
+        ComputedFields: never
         Insert: {
           appetite?: string | null
           extra_medications?: string | null
@@ -66,6 +67,7 @@ export type Database = {
           log_date: string
           schedule_id: string
         }
+        ComputedFields: never
         Insert: {
           given_at?: string
           given_by?: string | null
@@ -90,11 +92,39 @@ export type Database = {
           },
         ]
       }
+      dose_reminders_sent: {
+        Row: {
+          log_date: string
+          schedule_id: string
+          sent_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          log_date: string
+          schedule_id: string
+          sent_at?: string
+        }
+        Update: {
+          log_date?: string
+          schedule_id?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dose_reminders_sent_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "medication_schedules"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       expense_categories: {
         Row: {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           name: string
@@ -117,6 +147,7 @@ export type Database = {
           receipt_path: string | null
           spent_on: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category_id?: string | null
@@ -162,6 +193,7 @@ export type Database = {
           medication_id: string
           time_of_day: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           medication_id: string
@@ -195,6 +227,7 @@ export type Database = {
           pet_id: string
           start_date: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -237,6 +270,7 @@ export type Database = {
           invited_by: string | null
           pet_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -268,6 +302,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           pet_id: string
@@ -298,6 +333,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           birth_date?: string | null
           breed?: string | null
@@ -314,12 +350,40 @@ export type Database = {
         }
         Relationships: []
       }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          p256dh: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          p256dh: string
+          user_id?: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          p256dh?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      accept_pending_invitations: { Args: never; Returns: number }
+      accept_pending_invitations: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       create_pet: {
         Args: { p_birth_date?: string; p_breed?: string; p_name: string }
         Returns: string
