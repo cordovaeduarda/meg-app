@@ -3,6 +3,8 @@ import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import PhotoPicker from '@/components/PhotoPicker'
+import { deletePhotos } from '@/lib/photos'
 import { todayISO } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import {
@@ -30,6 +32,7 @@ function ExpenseForm({ onSaved, onCancel, expense }: ExpenseFormProps) {
   const [categoryId, setCategoryId] = useState<string | null>(expense?.category_id ?? null)
   const [description, setDescription] = useState(expense?.description ?? '')
   const [place, setPlace] = useState(expense?.place ?? '')
+  const [receipt, setReceipt] = useState<string[]>(expense?.receipt_path ? [expense.receipt_path] : [])
   const [categories, setCategories] = useState<Category[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -58,11 +61,16 @@ function ExpenseForm({ onSaved, onCancel, expense }: ExpenseFormProps) {
       category_id: categoryId,
       description: description.trim() || null,
       place: place.trim() || null,
+      receipt_path: receipt[0] ?? null,
     }
 
     try {
       if (expense) await updateExpense(expense.id, fields)
       else await createExpense({ ...fields, pet_id: pet.id })
+      // A replaced or removed receipt photo isn't needed anymore
+      if (expense?.receipt_path && expense.receipt_path !== fields.receipt_path) {
+        void deletePhotos([expense.receipt_path])
+      }
       onSaved()
     } catch (err) {
       setError(errorMessage(err, 'Could not save the expense'))
@@ -81,6 +89,7 @@ function ExpenseForm({ onSaved, onCancel, expense }: ExpenseFormProps) {
     setLoading(true)
     try {
       await deleteExpense(expense.id)
+      if (expense.receipt_path) void deletePhotos([expense.receipt_path])
       onSaved()
     } catch (err) {
       setError(errorMessage(err, 'Could not delete the expense'))
@@ -158,6 +167,11 @@ function ExpenseForm({ onSaved, onCancel, expense }: ExpenseFormProps) {
           value={place}
           onChange={(e) => setPlace(e.target.value)}
         />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Label>Receipt (optional)</Label>
+        <PhotoPicker folder="receipts" max={1} addLabel="Add receipt photo" paths={receipt} onChange={setReceipt} />
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}

@@ -8,7 +8,8 @@ export type DailyLogFields = {
     extra_medications: string | null,
     notes: string | null,
     appetite: Appetite | null,
-    weight_kg: number | null
+    weight_kg: number | null,
+    photo_paths: string[]
 }
 
 // How much she ate, on a fixed scale (the database only accepts these)
@@ -65,6 +66,7 @@ export async function appendNote (petId: string, date: string, text: string) {
         notes: log?.notes ? `${log.notes}\n${line}` : line,
         appetite: (log?.appetite as Appetite | null) ?? null,
         weight_kg: log?.weight_kg ?? null,
+        photo_paths: log?.photo_paths ?? [],
     })
 }
 

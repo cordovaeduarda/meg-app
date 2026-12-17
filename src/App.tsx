@@ -3,13 +3,16 @@ import CenteredScreen from '@/components/CenteredScreen'
 import PetGate from '@/components/PetGate'
 import AppLayout from '@/components/layout/AppLayout'
 import { useSession } from '@/hooks/useSession'
+import DoseHistoryPage from '@/pages/DoseHistoryPage'
 import ExpensesPage from '@/pages/ExpensesPage'
 import LogPage from '@/pages/LogPage'
 import LoginPage from '@/pages/LoginPage'
 import MedsPage from '@/pages/MedsPage'
 import NotFoundPage from '@/pages/NotFoundPage'
+import ReportPage from '@/pages/ReportPage'
 import SettingsPage from '@/pages/SettingsPage'
 import TodayPage from '@/pages/TodayPage'
+import VetPage from '@/pages/VetPage'
 
 function App() {
   const session = useSession()
@@ -27,7 +30,10 @@ function App() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<TodayPage />} />
           <Route path="/meds" element={<MedsPage />} />
+          <Route path="/meds/history" element={<DoseHistoryPage />} />
           <Route path="/log" element={<LogPage />} />
+          <Route path="/vet" element={<VetPage />} />
+          <Route path="/report" element={<ReportPage />} />
           <Route path="/expenses" element={<ExpensesPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFoundPage />} />

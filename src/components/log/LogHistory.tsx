@@ -11,8 +11,11 @@ import { loadLogsSince, type LogSummary } from '@/lib/dailyLogs'
 import { addDays, formatDay, todayISO } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
 import { usePet } from '@/lib/pet-context'
+import WeightChart from './WeightChart'
 
 const DAYS = 30
+// The weight chart looks further back: weighings are rarer than daily notes
+const WEIGHT_DAYS = 90
 
 const kg = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
 
@@ -48,7 +51,7 @@ function LogHistory({ refreshKey }: LogHistoryProps) {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    loadLogsSince(pet.id, addDays(todayISO(), -(DAYS - 1)))
+    loadLogsSince(pet.id, addDays(todayISO(), -(WEIGHT_DAYS - 1)))
       .then(setLogs)
       .catch((err) => setError(errorMessage(err, 'Could not load the history')))
   }, [pet.id, refreshKey])
@@ -56,7 +59,11 @@ function LogHistory({ refreshKey }: LogHistoryProps) {
   if (error) return <p className="text-sm text-destructive">{error}</p>
   if (logs === null) return null
 
-  const s = summarize(logs)
+  const since = addDays(todayISO(), -(DAYS - 1))
+  const s = summarize(logs.filter((log) => log.log_date >= since))
+  const weights = logs
+    .filter((log) => log.weight_kg !== null)
+    .map((log) => ({ date: log.log_date, kg: log.weight_kg! }))
   const weightChange =
     s.firstWeight && s.lastWeight && s.firstWeight !== s.lastWeight
       ? Math.round((s.lastWeight.weight_kg! - s.firstWeight.weight_kg!) * 100) / 100
@@ -116,6 +123,12 @@ function LogHistory({ refreshKey }: LogHistoryProps) {
               </span>
             </div>
           )}
+        </CardContent>
+      )}
+      {weights.length >= 2 && (
+        <CardContent className="flex flex-col gap-2">
+          <p className="text-sm font-medium">Weight, last {WEIGHT_DAYS} days</p>
+          <WeightChart points={weights} />
         </CardContent>
       )}
     </Card>

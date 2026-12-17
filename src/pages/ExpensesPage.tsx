@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, Plus, Wallet } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, ReceiptText, Wallet } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 import ExpenseDialog from '@/components/expenses/ExpenseDialog'
 import { Button } from '@/components/ui/button'
@@ -175,6 +175,9 @@ function ExpensesPage() {
                                     .join(' · ')}
                                 </p>
                               </div>
+                              {expense.receipt_path && (
+                                <ReceiptText className="mt-1 size-4 shrink-0 text-muted-foreground" aria-label="Has a receipt photo" />
+                              )}
                               <span className="font-medium whitespace-nowrap">
                                 {formatMoney(expense.amount)}
                               </span>

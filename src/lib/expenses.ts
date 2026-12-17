@@ -38,6 +38,11 @@ export async function loadCategories(): Promise<Category[]> {
 // A month's expenses ('YYYY-MM'), newest first
 export async function loadMonthExpenses(petId: string, month: string): Promise<Expense[]> {
   const { from, to } = monthBounds(month)
+  return loadExpensesBetween(petId, from, to)
+}
+
+// Expenses between two dates ('YYYY-MM-DD'), newest first
+export async function loadExpensesBetween(petId: string, from: string, to: string): Promise<Expense[]> {
   const { data, error } = await supabase
     .from('expenses')
     .select('*, expense_categories(name)')

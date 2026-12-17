@@ -1,4 +1,5 @@
 import { handleSchedule } from '@vercel/schedules'
+import { sendEventReminders, sendRefillAlerts } from './_lib/other-reminders.js'
 import { adminClient, sendToUsers } from './_lib/push.js'
 
 // Doses are set in Brazil time, so "now" is worked out there too
@@ -36,12 +37,25 @@ function toMinutes(time: string) {
 
 /**
  * Runs every 15 minutes, called only by Vercel's scheduler (no public URL).
- * Finds doses that are due and not ticked yet, and notifies everyone who
- * shares that pet, on every device where they turned reminders on.
+ * Sends three kinds of reminder to everyone who shares the pet, on every
+ * device where they turned reminders on: doses due and not ticked yet,
+ * medications running low, and vet visits / vaccines tomorrow.
  */
 export const POST = handleSchedule(async (meta) => {
   const db = adminClient()
-  const { today, minutes } = nowInBrazil(new Date())
+  const now = new Date()
+  const { today, minutes } = nowInBrazil(now)
+  const { today: tomorrow } = nowInBrazil(new Date(now.getTime() + 24 * 60 * 60 * 1000))
+
+  const doses = await sendDoseReminders(db, today, minutes)
+  const refills = await sendRefillAlerts(db)
+  const events = await sendEventReminders(db, tomorrow, minutes)
+  console.log(
+    `reminders (${meta.executionId}): doses ${doses.sent}/${doses.due}, refills ${refills.sent}/${refills.low}, events ${events.sent}/${events.due}`,
+  )
+})
+
+async function sendDoseReminders(db: ReturnType<typeof adminClient>, today: string, minutes: number) {
 
   // Active medications for today, with each schedule and today's dose log (if ticked)
   const { data: medications, error } = await db
@@ -61,10 +75,7 @@ export const POST = handleSchedule(async (meta) => {
       })
       .map((s) => ({ med, schedule: s })),
   )
-  if (due.length === 0) {
-    console.log(`dose-reminders: nothing due (${meta.executionId})`)
-    return
-  }
+  if (due.length === 0) return { due: 0, sent: 0 }
 
   // Claim each reminder before sending: the insert only succeeds once per
   // dose per day, so a repeated run never sends the same reminder twice
@@ -99,5 +110,5 @@ export const POST = handleSchedule(async (meta) => {
       tag: `dose-${schedule.id}`,
     })
   }
-  console.log(`dose-reminders: ${toSend.length} due, ${sent} notifications sent (${meta.executionId})`)
-})
+  return { due: toSend.length, sent }
+}

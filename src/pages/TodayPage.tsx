@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { Pill, Plus, Wallet } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 import ExpenseDialog from '@/components/expenses/ExpenseDialog'
+import ComingUpCard from '@/components/vet/ComingUpCard'
 import { usePet } from '@/lib/pet-context'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -138,6 +139,8 @@ function TodayPage() {
           </CardContent>
         </Card>
       </section>
+
+      <ComingUpCard />
 
       <Card>
         <CardHeader>

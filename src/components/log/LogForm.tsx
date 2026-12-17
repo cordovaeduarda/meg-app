@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import PhotoPicker from '@/components/PhotoPicker'
+import { deletePhotos } from '@/lib/photos'
 import { APPETITES, saveDailyLog, type Appetite, type DailyLog } from '@/lib/dailyLogs'
 import { errorMessage } from '@/lib/errors'
 import { usePet } from '@/lib/pet-context'
@@ -40,6 +42,9 @@ function LogForm({ log, date, onSaved }: LogFormProps) {
   const [extraMedications, setExtraMedications] = useState(log?.extra_medications ?? '')
   const [notes, setNotes] = useState(log?.notes ?? '')
   const [appetite, setAppetite] = useState<Appetite | null>((log?.appetite as Appetite | null) ?? null)
+  const [photoPaths, setPhotoPaths] = useState<string[]>(log?.photo_paths ?? [])
+  // What's saved in the database, to delete photos only once their removal is saved
+  const [savedPhotos, setSavedPhotos] = useState<string[]>(log?.photo_paths ?? [])
   const [weight, setWeight] = useState(log?.weight_kg != null ? String(log.weight_kg).replace('.', ',') : '')
   // When the log was last saved (by anyone sharing the pet); null = never
   const [lastEdited, setLastEdited] = useState(log?.updated_at ?? null)
@@ -74,7 +79,11 @@ function LogForm({ log, date, onSaved }: LogFormProps) {
         notes: notes.trim() || null,
         appetite,
         weight_kg: weightKg,
+        photo_paths: photoPaths,
       })
+      // Photos removed in this edit are deleted from storage now that the log no longer points to them
+      void deletePhotos(savedPhotos.filter((p) => !photoPaths.includes(p)))
+      setSavedPhotos(photoPaths)
       setLastEdited(saved.updated_at)
       setSaved(true)
       onSaved?.()
@@ -176,6 +185,18 @@ function LogForm({ log, date, onSaved }: LogFormProps) {
           onChange={(e) => {
             setSaved(false)
             setNotes(e.target.value)
+          }}
+        />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Label>Photos (optional)</Label>
+        <PhotoPicker
+          folder="logs"
+          paths={photoPaths}
+          onChange={(paths) => {
+            setSaved(false)
+            setPhotoPaths(paths)
           }}
         />
       </div>

@@ -14,6 +14,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      care_events: {
+        Row: {
+          created_at: string
+          event_date: string
+          event_time: string | null
+          id: string
+          kind: string
+          notes: string | null
+          pet_id: string
+          reminded_at: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_date: string
+          event_time?: string | null
+          id?: string
+          kind: string
+          notes?: string | null
+          pet_id: string
+          reminded_at?: string | null
+          title: string
+        }
+        Update: {
+          created_at?: string
+          event_date?: string
+          event_time?: string | null
+          id?: string
+          kind?: string
+          notes?: string | null
+          pet_id?: string
+          reminded_at?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "care_events_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       daily_logs: {
         Row: {
           appetite: string | null
@@ -22,6 +67,7 @@ export type Database = {
           log_date: string
           notes: string | null
           pet_id: string
+          photo_paths: string[]
           symptoms: string[]
           updated_at: string
           weight_kg: number | null
@@ -34,6 +80,7 @@ export type Database = {
           log_date: string
           notes?: string | null
           pet_id: string
+          photo_paths?: string[]
           symptoms?: string[]
           updated_at?: string
           weight_kg?: number | null
@@ -45,6 +92,7 @@ export type Database = {
           log_date?: string
           notes?: string | null
           pet_id?: string
+          photo_paths?: string[]
           symptoms?: string[]
           updated_at?: string
           weight_kg?: number | null
@@ -225,7 +273,10 @@ export type Database = {
           instructions: string | null
           name: string
           pet_id: string
+          refill_alerted_at: string | null
           start_date: string
+          stock_left: number | null
+          units_per_dose: number
         }
         ComputedFields: never
         Insert: {
@@ -238,7 +289,10 @@ export type Database = {
           instructions?: string | null
           name: string
           pet_id: string
+          refill_alerted_at?: string | null
           start_date?: string
+          stock_left?: number | null
+          units_per_dose?: number
         }
         Update: {
           active?: boolean
@@ -250,7 +304,10 @@ export type Database = {
           instructions?: string | null
           name?: string
           pet_id?: string
+          refill_alerted_at?: string | null
           start_date?: string
+          stock_left?: number | null
+          units_per_dose?: number
         }
         Relationships: [
           {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Pill, Plus } from 'lucide-react'
+import { CalendarCheck, Pill, Plus } from 'lucide-react'
+import { Link } from 'react-router'
 import PageHeader from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import {
@@ -14,7 +15,22 @@ import { supabase } from '@/lib/supabase'
 import { Button } from '@/components/ui/button'
 import MedicationForm from '@/components/meds/MedicationForm'
 import ResponsiveDialog from '@/components/ResponsiveDialog'
-import type { MedicationWithSchedules } from '@/lib/medications' 
+import { daysOfStockLeft, LOW_STOCK_DAYS, type MedicationWithSchedules } from '@/lib/medications'
+
+// '24 left · about 6 days', in red when it's running low
+function StockLine({ medication }: { medication: MedicationWithSchedules }) {
+  if (medication.stock_left === null) return null
+  const days = daysOfStockLeft(medication)
+  const low = days !== null && days <= LOW_STOCK_DAYS
+  const left = medication.stock_left.toLocaleString('pt-BR')
+  return (
+    <p className={low ? 'text-sm font-medium text-destructive' : 'text-sm text-muted-foreground'}>
+      {left} left
+      {days !== null && ` · ${days === 0 ? 'runs out today' : `about ${days} ${days === 1 ? 'day' : 'days'}`}`}
+      {low && ' · time to buy more'}
+    </p>
+  )
+}
 
 function MedsPage() {
   const pet = usePet()
@@ -47,9 +63,16 @@ function MedsPage() {
         eyebrow="Schedule"
         title="Medications"
         action={
-          <Button onClick={() => setEditing('new')}>
-            <Plus /> Add
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" asChild>
+              <Link to="/meds/history">
+                <CalendarCheck /> History
+              </Link>
+            </Button>
+            <Button onClick={() => setEditing('new')}>
+              <Plus /> Add
+            </Button>
+          </div>
         }
       />
 
@@ -94,6 +117,7 @@ function MedsPage() {
                           {med.instructions}
                         </p>
                       )}
+                      <StockLine medication={med} />
                     </div>
 
                     <div className="flex flex-wrap justify-end gap-1">

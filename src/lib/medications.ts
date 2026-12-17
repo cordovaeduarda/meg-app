@@ -100,7 +100,8 @@ export async function updateMedication(
 export async function stopMedication(id: string) {
    const { error } = await supabase
     .from('medications') 
-    .update({active: false})
+    // The end date records when it stopped, so the dose history knows which days it was due
+    .update({ active: false, end_date: new Date().toLocaleDateString('en-CA') })
     .eq('id', id)
 
   if (error) {
@@ -108,3 +109,13 @@ export async function stopMedication(id: string) {
   }
 }
 
+
+// Roughly how many days the stock lasts at the current schedule; null = not tracking
+export function daysOfStockLeft(medication: MedicationWithSchedules) {
+  const perDay = medication.units_per_dose * medication.medication_schedules.length
+  if (medication.stock_left === null || perDay === 0) return null
+  return Math.floor(medication.stock_left / perDay)
+}
+
+// Running low: the same threshold the refill notification uses
+export const LOW_STOCK_DAYS = 5

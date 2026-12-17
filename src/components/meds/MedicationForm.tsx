@@ -27,6 +27,9 @@ function MedicationForm({ onSaved, onCancel, medication}: MedicationFormProps) {
   const [instructions, setInstructions] = useState(medication?.instructions ?? '')
   const [times, setTimes] = useState<string[]>(medication? medication.medication_schedules.map((schedule) => schedule.time_of_day.slice(0, 5)): ['08:00'],)
   const [endDate, setEndDate] = useState(medication?.end_date ?? '')
+  // Stock: shown with a comma, the way it's typed on a Brazilian keyboard
+  const [stockLeft, setStockLeft] = useState(medication?.stock_left != null ? String(medication.stock_left).replace('.', ',') : '')
+  const [unitsPerDose, setUnitsPerDose] = useState(String(medication?.units_per_dose ?? 1).replace('.', ','))
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -64,6 +67,15 @@ function MedicationForm({ onSaved, onCancel, medication}: MedicationFormProps) {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+
+    // '' → null (not tracking), '30' or '7,5' → a number; anything else is a typo
+    const stock = stockLeft.trim() === '' ? null : Number(stockLeft.trim().replace(',', '.'))
+    const perDose = Number(unitsPerDose.trim().replace(',', '.'))
+    if ((stock !== null && !(stock >= 0)) || !(perDose > 0)) {
+      setError('Stock and units per dose must be numbers, like 30 or 0,5')
+      return
+    }
+
     setLoading(true)
 
     try {
@@ -73,6 +85,8 @@ function MedicationForm({ onSaved, onCancel, medication}: MedicationFormProps) {
         dose_unit: doseUnit.trim() || null,
         instructions: instructions.trim() || null,
         end_date: endDate || null,
+        stock_left: stock,
+        units_per_dose: perDose,
       }
 
       const cleanTimes = times.filter((time) => time !== '') // drop blank time inputs
@@ -163,6 +177,32 @@ function MedicationForm({ onSaved, onCancel, medication}: MedicationFormProps) {
           value={instructions}
           onChange={(e) => setInstructions(e.target.value)}
         />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="stock-left">Left in stock (optional)</Label>
+          <Input
+            id="stock-left"
+            inputMode="decimal"
+            placeholder="30"
+            value={stockLeft}
+            onChange={(e) => setStockLeft(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="units-per-dose">Used per dose</Label>
+          <Input
+            id="units-per-dose"
+            inputMode="decimal"
+            value={unitsPerDose}
+            onChange={(e) => setUnitsPerDose(e.target.value)}
+          />
+        </div>
+        <p className="col-span-2 text-xs text-muted-foreground">
+          Pills, ml… whatever you count. Each ticked dose uses it up, and you get a
+          notification about 5 days before it runs out. Update it when you buy more.
+        </p>
       </div>
 
       <div className="flex flex-col gap-2">

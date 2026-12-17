@@ -20,16 +20,25 @@ export function addDays(iso: string, days: number) {
     return date.toLocaleDateString('en-CA')
 }
 
-// 'Today', 'Yesterday', or 'Mon, Nov 21'
+// 'Today', 'Yesterday', 'Tomorrow', or 'Mon, Nov 21' (with the year when it isn't this year)
 export function formatDay(iso: string) {
     const today = todayISO()
     if (iso === today) return 'Today'
     if (iso === addDays(today, -1)) return 'Yesterday'
+    if (iso === addDays(today, 1)) return 'Tomorrow'
     return parseISO(iso).toLocaleDateString('en-US', {
         weekday: 'short',
         month: 'short',
         day: 'numeric',
+        ...(iso.slice(0, 4) !== today.slice(0, 4) && { year: 'numeric' }),
     })
+}
+
+// Same day N months later, clamped to the month's end (Jan 31 + 1 month → Feb 28)
+export function addMonthsToDate(iso: string, months: number) {
+    const [year, month, day] = iso.split('-').map(Number)
+    const lastDay = new Date(year, month - 1 + months + 1, 0).getDate()
+    return new Date(year, month - 1 + months, Math.min(day, lastDay)).toLocaleDateString('en-CA')
 }
 
 export function currentMonth() {

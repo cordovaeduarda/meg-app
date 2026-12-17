@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileText } from 'lucide-react'
+import { Link } from 'react-router'
 import PageHeader from '@/components/PageHeader'
 import LogForm from '@/components/log/LogForm'
 import LogHistory from '@/components/log/LogHistory'
@@ -43,7 +44,17 @@ function LogPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Daily notes" title={`${pet.name}'s log`} />
+      <PageHeader
+        eyebrow="Daily notes"
+        title={`${pet.name}'s log`}
+        action={
+          <Button variant="outline" asChild>
+            <Link to="/report">
+              <FileText /> Vet report
+            </Link>
+          </Button>
+        }
+      />
 
       <div className="flex items-center justify-between gap-2">
         <Button variant="ghost" size="icon" aria-label="Previous day" onClick={() => changeDay(-1)}>
