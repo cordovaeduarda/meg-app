@@ -1,7 +1,7 @@
 // Server-side helpers for the dose reminders. Files and folders starting with
 // "_" inside api/ are not turned into functions by Vercel, so this is only shared code.
 import { createClient } from '@supabase/supabase-js'
-import webpush, { type WebPushError } from 'web-push'
+import { sendNotification, setVapidDetails, type WebPushError } from 'web-push'
 import type { Database } from '../../src/lib/database.types.js'
 
 // A client with the secret key: it skips the access rules, so it can read every
@@ -29,7 +29,7 @@ function configure() {
   if (!publicKey || !privateKey) throw new Error('Missing VITE_VAPID_PUBLIC_KEY or VAPID_PRIVATE_KEY')
   if (!configured) {
     // The push services want a contact; the app's own address is enough
-    webpush.setVapidDetails('https://meg-app-gules.vercel.app', publicKey, privateKey)
+    setVapidDetails('https://meg-app-gules.vercel.app', publicKey, privateKey)
     configured = true
   }
 }
@@ -49,7 +49,7 @@ export async function sendToUsers(userIds: string[], reminder: Reminder) {
   const results = await Promise.all(
     subscriptions.map(async (s) => {
       try {
-        await webpush.sendNotification(
+        await sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
           payload,
           // A dose reminder is useless hours later: drop it if the phone is off for 2h
