@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { History } from 'lucide-react'
+import { TrendingUp } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -7,15 +6,14 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { loadLogsSince, type LogSummary } from '@/lib/dailyLogs'
+import { hasContent, type LogSummary } from '@/lib/dailyLogs'
 import { addDays, formatDay, todayISO } from '@/lib/dates'
-import { errorMessage } from '@/lib/errors'
 import { usePet } from '@/lib/pet-context'
 import WeightChart from './WeightChart'
 
 const DAYS = 30
-// The weight chart looks further back: weighings are rarer than daily notes
-const WEIGHT_DAYS = 90
+// The weight chart looks further back (LogPage loads this many days): weighings are rarer than daily notes
+export const WEIGHT_DAYS = 90
 
 const kg = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 })
 
@@ -29,10 +27,7 @@ function summarize(logs: LogSummary[]) {
   }
   const weights = logs.filter((log) => log.weight_kg !== null)
   return {
-    // A day whose fields were all cleared still has a row, but doesn't count
-    daysLogged: logs.filter(
-      (log) => log.symptoms.length > 0 || log.appetite || log.weight_kg !== null || log.notes || log.extra_medications,
-    ).length,
+    daysLogged: logs.filter(hasContent).length,
     symptoms: [...symptomCounts].sort((a, b) => b[1] - a[1]),
     poorAppetiteDays: logs.filter((log) => log.appetite === 'none' || log.appetite === 'low').length,
     firstWeight: weights.at(0),
@@ -40,24 +35,9 @@ function summarize(logs: LogSummary[]) {
   }
 }
 
-type LogHistoryProps = {
-  // Changes after every save, so the summary reloads with the new data
-  refreshKey: number
-}
-
-function LogHistory({ refreshKey }: LogHistoryProps) {
+// Numbers for the last 30 days, and the weight chart
+function LogTrends({ logs }: { logs: LogSummary[] }) {
   const pet = usePet()
-  const [logs, setLogs] = useState<LogSummary[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    loadLogsSince(pet.id, addDays(todayISO(), -(WEIGHT_DAYS - 1)))
-      .then(setLogs)
-      .catch((err) => setError(errorMessage(err, 'Could not load the history')))
-  }, [pet.id, refreshKey])
-
-  if (error) return <p className="text-sm text-destructive">{error}</p>
-  if (logs === null) return null
 
   const since = addDays(todayISO(), -(DAYS - 1))
   const s = summarize(logs.filter((log) => log.log_date >= since))
@@ -73,7 +53,7 @@ function LogHistory({ refreshKey }: LogHistoryProps) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <History className="size-4" /> Last {DAYS} days
+          <TrendingUp className="size-4" /> Last {DAYS} days
         </CardTitle>
         <CardDescription>
           {s.daysLogged === 0
@@ -135,4 +115,4 @@ function LogHistory({ refreshKey }: LogHistoryProps) {
   )
 }
 
-export default LogHistory
+export default LogTrends

@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import FileList from '@/components/vet/FileList'
 import {
   createCareEvents,
   deleteCareEvent,
@@ -15,6 +16,7 @@ import {
   type EventKind,
 } from '@/lib/careEvents'
 import { addMonthsToDate, formatDay, todayISO } from '@/lib/dates'
+import { deleteDocuments, syncEventFiles, type UploadedFile } from '@/lib/documents'
 import { errorMessage } from '@/lib/errors'
 import { usePet } from '@/lib/pet-context'
 
@@ -41,6 +43,21 @@ function CareEventForm({ event, onSaved, onCancel }: CareEventFormProps) {
   const [time, setTime] = useState(event?.event_time?.slice(0, 5) ?? '')
   const [notes, setNotes] = useState(event?.notes ?? '')
   const [repeatMonths, setRepeatMonths] = useState(0)
+  // What's attached now, and what was attached when the form opened
+  const savedFiles = event?.care_event_files ?? []
+  const [files, setFiles] = useState<UploadedFile[]>(savedFiles)
+
+  // Files uploaded in this form but never saved (closed with Cancel, ×, or by tapping outside)
+  // are deleted when the form goes away, so they don't sit in storage forever
+  const unsaved = useRef<string[]>([])
+  const committed = useRef(false)
+  unsaved.current = files.filter((f) => !savedFiles.some((s) => s.path === f.path)).map((f) => f.path)
+  useEffect(
+    () => () => {
+      if (!committed.current) void deleteDocuments(unsaved.current)
+    },
+    [],
+  )
   const [loading, setLoading] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -59,14 +76,18 @@ function CareEventForm({ event, onSaved, onCancel }: CareEventFormProps) {
     try {
       if (event) {
         await updateCareEvent(event.id, fields)
+        await syncEventFiles(pet.id, event.id, savedFiles, files)
       } else {
         const events = [{ ...fields, pet_id: pet.id }]
         // The next one: same kind and title, no time or notes yet
         if (repeatMonths > 0) {
           events.push({ ...fields, pet_id: pet.id, event_date: addMonthsToDate(date, repeatMonths), event_time: null, notes: null })
         }
-        await createCareEvents(events)
+        const [id] = await createCareEvents(events)
+        // Files belong to this event only, not to the repeat
+        await syncEventFiles(pet.id, id, [], files)
       }
+      committed.current = true
       onSaved()
     } catch (err) {
       setError(errorMessage(err, 'Could not save'))
@@ -83,7 +104,9 @@ function CareEventForm({ event, onSaved, onCancel }: CareEventFormProps) {
     }
     setLoading(true)
     try {
-      await deleteCareEvent(event.id)
+      await deleteCareEvent(event.id) // the file rows go with it…
+      void deleteDocuments([...savedFiles, ...files].map((f) => f.path)) // …and these are the files themselves
+      committed.current = true
       onSaved()
     } catch (err) {
       setError(errorMessage(err, 'Could not delete'))
@@ -118,7 +141,7 @@ function CareEventForm({ event, onSaved, onCancel }: CareEventFormProps) {
         <Label htmlFor="event-title">Title</Label>
         <Input
           id="event-title"
-          placeholder={kind === 'vaccine' ? 'V10, rabies…' : kind === 'vet' ? 'Cardiologist check-up' : KIND_LABELS[kind]}
+          placeholder={kind === 'vaccine' ? 'V10, rabies…' : kind === 'vet' ? 'Cardiologist check-up' : kind === 'exam' ? 'Blood test, echocardiogram…' : KIND_LABELS[kind]}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
@@ -162,6 +185,12 @@ function CareEventForm({ event, onSaved, onCancel }: CareEventFormProps) {
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
         />
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <Label>Files (optional)</Label>
+        <p className="-mt-1 text-xs text-muted-foreground">Prescriptions, exam results… PDFs or photos.</p>
+        <FileList files={files} onChange={setFiles} />
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}

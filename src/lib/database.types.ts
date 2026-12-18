@@ -14,6 +14,55 @@ export type Database = {
   }
   public: {
     Tables: {
+      care_event_files: {
+        Row: {
+          content_type: string
+          created_at: string
+          event_id: string
+          id: string
+          name: string
+          path: string
+          pet_id: string
+          size_bytes: number
+        }
+        ComputedFields: never
+        Insert: {
+          content_type: string
+          created_at?: string
+          event_id: string
+          id?: string
+          name: string
+          path: string
+          pet_id: string
+          size_bytes: number
+        }
+        Update: {
+          content_type?: string
+          created_at?: string
+          event_id?: string
+          id?: string
+          name?: string
+          path?: string
+          pet_id?: string
+          size_bytes?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "care_event_files_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "care_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "care_event_files_pet_id_fkey"
+            columns: ["pet_id"]
+            isOneToOne: false
+            referencedRelation: "pets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       care_events: {
         Row: {
           created_at: string

@@ -8,7 +8,7 @@ const MAX_SIDE = 1600 // px: plenty for a receipt or a skin problem, and ~300 KB
 export type PhotoFolder = 'logs' | 'receipts'
 
 // Shrinks a phone photo to a JPEG of at most MAX_SIDE px on its longest side
-async function compress(file: File): Promise<Blob> {
+export async function compress(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
   const canvas = document.createElement('canvas')

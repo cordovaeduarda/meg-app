@@ -30,7 +30,7 @@ function ComingUpCard() {
         <ul className="flex flex-col gap-2">
           {events.map((event) => (
             <li key={event.id}>
-              <Link to="/vet" className="flex items-center gap-3">
+              <Link to="/health" className="flex items-center gap-3">
                 <span aria-hidden>{KIND_EMOJI[event.kind as EventKind] ?? '📅'}</span>
                 <span className="flex-1 font-medium">{event.title}</span>
                 <span className="text-sm text-muted-foreground">{formatEventWhen(event, formatDay)}</span>

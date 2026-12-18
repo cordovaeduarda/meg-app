@@ -6,20 +6,13 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import PhotoPicker from '@/components/PhotoPicker'
 import { deletePhotos } from '@/lib/photos'
-import { APPETITES, saveDailyLog, type Appetite, type DailyLog } from '@/lib/dailyLogs'
+import { APPETITE_LABELS, APPETITES, saveDailyLog, type Appetite, type DailyLog } from '@/lib/dailyLogs'
 import { errorMessage } from '@/lib/errors'
 import { usePet } from '@/lib/pet-context'
 
 // Fixed list so the same symptom is always spelled the same way,
 // which makes it possible to count them later ("3 vomits this week")
 const SYMPTOMS = ['Vomit', 'Diarrhea', 'Lethargy', 'Coughing', 'Itching', 'Pain']
-
-const APPETITE_LABELS: Record<Appetite, string> = {
-  none: "Didn't eat",
-  low: 'Ate a little',
-  normal: 'Normal',
-  high: 'Ate a lot',
-}
 
 // '8,45' or '8.45' → 8.45; '' → null; anything else → undefined (invalid)
 function parseWeight(text: string) {
@@ -148,38 +141,10 @@ function LogForm({ log, date, onSaved }: LogFormProps) {
       </fieldset>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="weight">Weight in kg (optional)</Label>
-        <Input
-          id="weight"
-          inputMode="decimal"
-          placeholder="8,45"
-          className="max-w-32"
-          value={weight}
-          onChange={(e) => {
-            setSaved(false)
-            setWeight(e.target.value)
-          }}
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="extra-medications">Extra medication</Label>
-        <Textarea
-          id="extra-medications"
-          placeholder="Dipyrone 10 drops at 15:00"
-          value={extraMedications}
-          onChange={(e) => {
-            setSaved(false)
-            setExtraMedications(e.target.value)
-          }}
-        />
-      </div>
-
-      <div className="flex flex-col gap-2">
         <Label htmlFor="notes">Notes</Label>
         <Textarea
           id="notes"
-          rows={4}
+          rows={3}
           placeholder="Mood, walks, anything the vet should know…"
           value={notes}
           onChange={(e) => {
@@ -189,8 +154,37 @@ function LogForm({ log, date, onSaved }: LogFormProps) {
         />
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="extra-medications">Extra medication</Label>
+          <Input
+            id="extra-medications"
+            placeholder="Dipyrone 10 drops at 15:00"
+            value={extraMedications}
+            onChange={(e) => {
+              setSaved(false)
+              setExtraMedications(e.target.value)
+            }}
+          />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="weight">Weight (kg)</Label>
+          <Input
+            id="weight"
+            inputMode="decimal"
+            placeholder="8,45"
+            className="max-w-32"
+            value={weight}
+            onChange={(e) => {
+              setSaved(false)
+              setWeight(e.target.value)
+            }}
+          />
+        </div>
+      </div>
+
       <div className="flex flex-col gap-2">
-        <Label>Photos (optional)</Label>
+        <Label>Photos</Label>
         <PhotoPicker
           folder="logs"
           paths={photoPaths}
@@ -203,7 +197,7 @@ function LogForm({ log, date, onSaved }: LogFormProps) {
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 border-t pt-4">
         <Button type="submit" size="lg" disabled={saving}>
           {saving ? 'Saving…' : 'Save log'}
         </Button>

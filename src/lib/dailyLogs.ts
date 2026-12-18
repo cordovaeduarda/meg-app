@@ -17,7 +17,7 @@ export const APPETITES = ['none', 'low', 'normal', 'high'] as const
 export type Appetite = (typeof APPETITES)[number]
 
 // One day in the history overview
-export type LogSummary = Pick<DailyLog, 'log_date' | 'symptoms' | 'appetite' | 'weight_kg' | 'notes' | 'extra_medications'>
+export type LogSummary = Pick<DailyLog, 'log_date' | 'symptoms' | 'appetite' | 'weight_kg' | 'notes' | 'extra_medications' | 'photo_paths'>
 
 //given a pet id and a date, returns that day's log, or
 //null if there isn't one
@@ -74,7 +74,7 @@ export async function appendNote (petId: string, date: string, text: string) {
 export async function loadLogsSince (petId: string, from: string): Promise<LogSummary[]> {
     const { data, error } = await supabase
         .from('daily_logs')
-        .select('log_date, symptoms, appetite, weight_kg, notes, extra_medications')
+        .select('log_date, symptoms, appetite, weight_kg, notes, extra_medications, photo_paths')
         .eq('pet_id', petId)
         .gte('log_date', from)
         .order('log_date')
@@ -82,4 +82,17 @@ export async function loadLogsSince (petId: string, from: string): Promise<LogSu
     if (error) throw error
 
     return data
+}
+
+// A day whose fields were all cleared still has a row; this tells the two apart
+export function hasContent(log: LogSummary) {
+    return log.symptoms.length > 0 || !!log.appetite || log.weight_kg !== null || !!log.notes
+        || !!log.extra_medications || log.photo_paths.length > 0
+}
+
+export const APPETITE_LABELS: Record<Appetite, string> = {
+    none: "Didn't eat",
+    low: 'Ate a little',
+    normal: 'Ate normally',
+    high: 'Ate a lot',
 }

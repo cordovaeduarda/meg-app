@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
 import CenteredScreen from '@/components/CenteredScreen'
 import PetGate from '@/components/PetGate'
 import AppLayout from '@/components/layout/AppLayout'
@@ -12,7 +12,7 @@ import NotFoundPage from '@/pages/NotFoundPage'
 import ReportPage from '@/pages/ReportPage'
 import SettingsPage from '@/pages/SettingsPage'
 import TodayPage from '@/pages/TodayPage'
-import VetPage from '@/pages/VetPage'
+import HealthPage from '@/pages/HealthPage'
 
 function App() {
   const session = useSession()
@@ -32,7 +32,9 @@ function App() {
           <Route path="/meds" element={<MedsPage />} />
           <Route path="/meds/history" element={<DoseHistoryPage />} />
           <Route path="/log" element={<LogPage />} />
-          <Route path="/vet" element={<VetPage />} />
+          <Route path="/health" element={<HealthPage />} />
+          {/* Old address, still in reminders that were already sent */}
+          <Route path="/vet" element={<Navigate to="/health" replace />} />
           <Route path="/report" element={<ReportPage />} />
           <Route path="/expenses" element={<ExpensesPage />} />
           <Route path="/settings" element={<SettingsPage />} />

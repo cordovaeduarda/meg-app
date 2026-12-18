@@ -11,6 +11,7 @@ const EVENT_REMINDER_FROM = 9 * 60
 
 const EVENT_EMOJI: Record<string, string> = {
   vet: '🩺',
+  exam: '🧪',
   vaccine: '💉',
   deworming: '🪱',
   grooming: '✂️',
@@ -93,7 +94,7 @@ export async function sendEventReminders(db: Db, tomorrow: string, minutesNow: n
     sent += await sendToUsers(members.get(event.pet_id) ?? [], {
       title: `${EVENT_EMOJI[event.kind] ?? '📅'} Tomorrow: ${event.title}`,
       body: `${event.pets?.name ?? 'Your pet'}${time}. Tap to see the details.`,
-      url: '/vet',
+      url: '/health',
       tag: `event-${event.id}`,
     })
   }

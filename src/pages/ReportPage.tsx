@@ -211,7 +211,7 @@ function ReportPage() {
             )}
           </Section>
 
-          <Section title="Vet visits and vaccines">
+          <Section title="Vet visits, exams and vaccines">
             {report.events.length === 0 ? (
               <p className={muted}>None in this period.</p>
             ) : (
@@ -220,6 +220,11 @@ function ReportPage() {
                   <li key={e.id}>
                     <span className="font-medium">{formatEventWhen(e, date)}</span> · {KIND_LABELS[e.kind as EventKind]}: {e.title}
                     {e.notes && <span className="block text-muted-foreground">{e.notes}</span>}
+                    {e.care_event_files.length > 0 && (
+                      <span className="block text-muted-foreground">
+                        Attached: {e.care_event_files.map((f) => f.name).join(', ')}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>

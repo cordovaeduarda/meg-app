@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CalendarClock, FileText, History, Plus } from 'lucide-react'
+import { CalendarClock, FileText, History, Paperclip, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import PageHeader from '@/components/PageHeader'
 import ResponsiveDialog from '@/components/ResponsiveDialog'
@@ -25,7 +25,15 @@ function EventList({ events, onSelect }: { events: CareEvent[]; onSelect: (event
               {KIND_EMOJI[event.kind as EventKind] ?? '📅'}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-medium">{event.title}</p>
+              <p className="flex items-center gap-1.5 font-medium">
+                {event.title}
+                {event.care_event_files.length > 0 && (
+                  <span className="flex items-center gap-0.5 text-xs font-normal text-muted-foreground">
+                    <Paperclip className="size-3.5" aria-label="Files" />
+                    {event.care_event_files.length}
+                  </span>
+                )}
+              </p>
               <p className="text-sm text-muted-foreground">{formatEventWhen(event, formatDay)}</p>
               {event.notes && <p className="line-clamp-2 text-sm text-muted-foreground">{event.notes}</p>}
             </div>
@@ -36,7 +44,7 @@ function EventList({ events, onSelect }: { events: CareEvent[]; onSelect: (event
   )
 }
 
-function VetPage() {
+function HealthPage() {
   const pet = usePet()
   const [events, setEvents] = useState<{ upcoming: CareEvent[]; past: CareEvent[] } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -57,8 +65,8 @@ function VetPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Health"
-        title="Vet & vaccines"
+        eyebrow="Vet visits, exams, vaccines"
+        title="Health"
         action={
           <div className="flex gap-2">
             <Button variant="outline" asChild>
@@ -106,7 +114,7 @@ function VetPage() {
             <CardContent>
               {events.past.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Add past vaccines and visits too, so their dates are here when the vet asks.
+                  Add past visits, exams and vaccines too, with their results, so they're here when the vet asks.
                 </p>
               ) : (
                 <EventList events={events.past} onSelect={setEditing} />
@@ -120,7 +128,7 @@ function VetPage() {
         open={editing !== null}
         onOpenChange={(open) => { if (!open) setEditing(null) }}
         title={editing === 'new' ? 'Add to the calendar' : 'Edit'}
-        description={editing === 'new' ? 'A vet visit, vaccine, deworming…' : 'Change it, or delete it.'}
+        description={editing === 'new' ? 'A vet visit, exam, vaccine…' : 'Change it, add files, or delete it.'}
       >
         {editing !== null && (
           <CareEventForm
@@ -138,4 +146,4 @@ function VetPage() {
   )
 }
 
-export default VetPage
+export default HealthPage
