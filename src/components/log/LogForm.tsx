@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Check } from 'lucide-react'
+import { Check, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -39,8 +39,10 @@ function LogForm({ log, date, onSaved }: LogFormProps) {
   // What's saved in the database, to delete photos only once their removal is saved
   const [savedPhotos, setSavedPhotos] = useState<string[]>(log?.photo_paths ?? [])
   const [weight, setWeight] = useState(log?.weight_kg != null ? String(log.weight_kg).replace('.', ',') : '')
-  // When the log was last saved (by anyone sharing the pet); null = never
-  const [lastEdited, setLastEdited] = useState(log?.updated_at ?? null)
+  // The less-used fields start hidden, unless this day already has something in them
+  const [showDetails, setShowDetails] = useState(
+    !!log && (!!log.appetite || log.weight_kg !== null || !!log.extra_medications || log.photo_paths.length > 0),
+  )
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -65,7 +67,7 @@ function LogForm({ log, date, onSaved }: LogFormProps) {
     setError(null)
 
     try {
-      const saved = await saveDailyLog(pet.id, date, {
+      await saveDailyLog(pet.id, date, {
         symptoms,
         // Empty box → null, so "nothing written" is stored one way only
         extra_medications: extraMedications.trim() || null,
@@ -77,7 +79,6 @@ function LogForm({ log, date, onSaved }: LogFormProps) {
       // Photos removed in this edit are deleted from storage now that the log no longer points to them
       void deletePhotos(savedPhotos.filter((p) => !photoPaths.includes(p)))
       setSavedPhotos(photoPaths)
-      setLastEdited(saved.updated_at)
       setSaved(true)
       onSaved?.()
     } catch (err) {
@@ -89,32 +90,19 @@ function LogForm({ log, date, onSaved }: LogFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium">Appetite</legend>
-        <div className="flex flex-wrap gap-2">
-          {APPETITES.map((value) => {
-            const on = appetite === value
-            return (
-              <Button
-                key={value}
-                type="button"
-                size="sm"
-                variant={on ? 'default' : 'outline'}
-                aria-pressed={on}
-                className="rounded-full"
-                // Tapping the chosen one again clears it
-                onClick={() => {
-                  setSaved(false)
-                  setAppetite(on ? null : value)
-                }}
-              >
-                {on && <Check />}
-                {APPETITE_LABELS[value]}
-              </Button>
-            )
-          })}
-        </div>
-      </fieldset>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="notes">Notes</Label>
+        <Textarea
+          id="notes"
+          rows={3}
+          placeholder="Mood, walks, anything the vet should know…"
+          value={notes}
+          onChange={(e) => {
+            setSaved(false)
+            setNotes(e.target.value)
+          }}
+        />
+      </div>
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">Symptoms</legend>
@@ -140,79 +128,91 @@ function LogForm({ log, date, onSaved }: LogFormProps) {
         </div>
       </fieldset>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="notes">Notes</Label>
-        <Textarea
-          id="notes"
-          rows={3}
-          placeholder="Mood, walks, anything the vet should know…"
-          value={notes}
-          onChange={(e) => {
-            setSaved(false)
-            setNotes(e.target.value)
-          }}
-        />
-      </div>
+      {showDetails ? (
+        <>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-sm font-medium">Appetite</legend>
+            <div className="flex flex-wrap gap-2">
+              {APPETITES.map((value) => {
+                const on = appetite === value
+                return (
+                  <Button
+                    key={value}
+                    type="button"
+                    size="sm"
+                    variant={on ? 'default' : 'outline'}
+                    aria-pressed={on}
+                    className="rounded-full"
+                    // Tapping the chosen one again clears it
+                    onClick={() => {
+                      setSaved(false)
+                      setAppetite(on ? null : value)
+                    }}
+                  >
+                    {on && <Check />}
+                    {APPETITE_LABELS[value]}
+                  </Button>
+                )
+              })}
+            </div>
+          </fieldset>
 
-      <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="extra-medications">Extra medication</Label>
-          <Input
-            id="extra-medications"
-            placeholder="Dipyrone 10 drops at 15:00"
-            value={extraMedications}
-            onChange={(e) => {
-              setSaved(false)
-              setExtraMedications(e.target.value)
-            }}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="weight">Weight (kg)</Label>
-          <Input
-            id="weight"
-            inputMode="decimal"
-            placeholder="8,45"
-            className="max-w-32"
-            value={weight}
-            onChange={(e) => {
-              setSaved(false)
-              setWeight(e.target.value)
-            }}
-          />
-        </div>
-      </div>
+          <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="extra-medications">Extra medication</Label>
+              <Input
+                id="extra-medications"
+                placeholder="Dipyrone 10 drops at 15:00"
+                value={extraMedications}
+                onChange={(e) => {
+                  setSaved(false)
+                  setExtraMedications(e.target.value)
+                }}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="weight">Weight (kg)</Label>
+              <Input
+                id="weight"
+                inputMode="decimal"
+                placeholder="8,45"
+                className="max-w-32"
+                value={weight}
+                onChange={(e) => {
+                  setSaved(false)
+                  setWeight(e.target.value)
+                }}
+              />
+            </div>
+          </div>
 
-      <div className="flex flex-col gap-2">
-        <Label>Photos</Label>
-        <PhotoPicker
-          folder="logs"
-          paths={photoPaths}
-          onChange={(paths) => {
-            setSaved(false)
-            setPhotoPaths(paths)
-          }}
-        />
-      </div>
+          <div className="flex flex-col gap-2">
+            <Label>Photos</Label>
+            <PhotoPicker
+              folder="logs"
+              paths={photoPaths}
+              onChange={(paths) => {
+                setSaved(false)
+                setPhotoPaths(paths)
+              }}
+            />
+          </div>
+        </>
+      ) : (
+        <Button type="button" variant="ghost" size="sm" className="self-start" onClick={() => setShowDetails(true)}>
+          <Plus /> Appetite, weight, photos…
+        </Button>
+      )}
 
       {error && <p className="text-sm text-destructive">{error}</p>}
 
-      <div className="flex items-center gap-3 border-t pt-4">
+      <div className="flex items-center gap-3">
         <Button type="submit" size="lg" disabled={saving}>
-          {saving ? 'Saving…' : 'Save log'}
+          {saving ? 'Saving…' : 'Save'}
         </Button>
-        {saved ? (
+        {saved && (
           <span className="flex items-center gap-1 text-sm text-muted-foreground">
             <Check className="size-4" /> Saved
-          </span>
-        ) : lastEdited && (
-          <span className="text-sm text-muted-foreground">
-            Last edited {new Date(lastEdited).toLocaleString('en-US', {
-              month: 'short',
-              day: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
           </span>
         )}
       </div>

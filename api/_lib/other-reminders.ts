@@ -9,15 +9,6 @@ const LOW_STOCK_DAYS = 5
 // Day-before reminders go out from this time (minutes after midnight), not at midnight
 const EVENT_REMINDER_FROM = 9 * 60
 
-const EVENT_EMOJI: Record<string, string> = {
-  vet: '🩺',
-  exam: '🧪',
-  vaccine: '💉',
-  deworming: '🪱',
-  grooming: '✂️',
-  other: '📅',
-}
-
 // Everyone who shares each of these pets
 async function membersByPet(db: Db, petIds: string[]) {
   const byPet = new Map<string, string[]>()
@@ -31,7 +22,7 @@ async function membersByPet(db: Db, petIds: string[]) {
 export async function sendRefillAlerts(db: Db) {
   const { data: medications, error } = await db
     .from('medications')
-    .select('id, pet_id, name, stock_left, units_per_dose, pets(name), medication_schedules(id)')
+    .select('id, pet_id, name, stock_left, units_per_dose, medication_schedules(id)')
     .eq('active', true)
     .not('stock_left', 'is', null)
     .is('refill_alerted_at', null)
@@ -57,10 +48,9 @@ export async function sendRefillAlerts(db: Db) {
     if (claimError) throw claimError
     if (claimed.length === 0) continue
 
-    const left = med.stock_left!.toLocaleString('pt-BR')
     sent += await sendToUsers(members.get(med.pet_id) ?? [], {
-      title: `🛒 ${med.name} is running low`,
-      body: `${left} left for ${med.pets?.name ?? 'your pet'}: ${days === 0 ? 'runs out today' : `about ${days} ${days === 1 ? 'day' : 'days'}`}. Time to buy more.`,
+      title: `${med.name} is running low`,
+      body: days === 0 ? 'Runs out today' : `About ${days} ${days === 1 ? 'day' : 'days'} left`,
       url: '/meds',
       tag: `refill-${med.id}`,
     })
@@ -73,7 +63,7 @@ export async function sendEventReminders(db: Db, tomorrow: string, minutesNow: n
 
   const { data: events, error } = await db
     .from('care_events')
-    .select('id, pet_id, kind, title, event_time, pets(name)')
+    .select('id, pet_id, title, event_time')
     .eq('event_date', tomorrow)
     .is('reminded_at', null)
   if (error) throw error
@@ -90,10 +80,9 @@ export async function sendEventReminders(db: Db, tomorrow: string, minutesNow: n
     if (claimError) throw claimError
     if (claimed.length === 0) continue
 
-    const time = event.event_time ? ` at ${event.event_time.slice(0, 5)}` : ''
     sent += await sendToUsers(members.get(event.pet_id) ?? [], {
-      title: `${EVENT_EMOJI[event.kind] ?? '📅'} Tomorrow: ${event.title}`,
-      body: `${event.pets?.name ?? 'Your pet'}${time}. Tap to see the details.`,
+      title: `Tomorrow: ${event.title}`,
+      body: event.event_time?.slice(0, 5) ?? '',
       url: '/health',
       tag: `event-${event.id}`,
     })

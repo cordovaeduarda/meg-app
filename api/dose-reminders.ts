@@ -60,7 +60,7 @@ async function sendDoseReminders(db: ReturnType<typeof adminClient>, today: stri
   // Active medications for today, with each schedule and today's dose log (if ticked)
   const { data: medications, error } = await db
     .from('medications')
-    .select('id, pet_id, name, dose_amount, dose_unit, pets(name), medication_schedules(id, time_of_day, dose_logs(id))')
+    .select('id, pet_id, name, dose_amount, dose_unit, medication_schedules(id, time_of_day, dose_logs(id))')
     .eq('active', true)
     .lte('start_date', today)
     .or(`end_date.is.null,end_date.gte.${today}`)
@@ -98,16 +98,25 @@ async function sendDoseReminders(db: ReturnType<typeof adminClient>, today: stri
     .in('pet_id', petIds)
   if (membersError) throw membersError
 
-  let sent = 0
+  // One notification per time, however many medications are due then
+  const groups = new Map<string, { petId: string; time: string; doses: string[] }>()
   for (const { med, schedule } of toSend) {
-    const userIds = members.filter((m) => m.pet_id === med.pet_id).map((m) => m.user_id)
-    const dose = med.dose_amount !== null ? `${med.dose_amount} ${med.dose_unit ?? ''}`.trim() : ''
     const time = schedule.time_of_day.slice(0, 5)
+    const key = `${med.pet_id}-${time}`
+    const group = groups.get(key) ?? { petId: med.pet_id, time, doses: [] }
+    const amount = med.dose_amount !== null ? ` ${med.dose_amount} ${med.dose_unit ?? ''}`.trimEnd() : ''
+    group.doses.push(`${med.name}${amount}`)
+    groups.set(key, group)
+  }
+
+  let sent = 0
+  for (const [key, { petId, time, doses }] of groups) {
+    const userIds = members.filter((m) => m.pet_id === petId).map((m) => m.user_id)
     sent += await sendToUsers(userIds, {
-      title: `💊 ${med.name} for ${med.pets?.name ?? 'your pet'}`,
-      body: `${dose ? `${dose} · ` : ''}${time} dose. Tap to tick it off.`,
+      title: `Meds at ${time}`,
+      body: doses.join(', '),
       url: '/',
-      tag: `dose-${schedule.id}`,
+      tag: `doses-${key}`,
     })
   }
   return { due: toSend.length, sent }

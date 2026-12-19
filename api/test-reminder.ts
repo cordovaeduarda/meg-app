@@ -13,8 +13,8 @@ export async function POST(request: Request) {
   if (error || !data.user) return Response.json({ error: 'Not logged in' }, { status: 401 })
 
   const sent = await sendToUsers([data.user.id], {
-    title: '💊 Test reminder',
-    body: "This is how dose reminders will look. You're all set!",
+    title: 'Test reminder',
+    body: 'Reminders are on',
     url: '/settings',
     tag: 'test',
   })

@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, FileText } from 'lucide-react'
-import { Link } from 'react-router'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import PageHeader from '@/components/PageHeader'
 import LogForm from '@/components/log/LogForm'
 import LogTimeline from '@/components/log/LogTimeline'
-import LogTrends, { WEIGHT_DAYS } from '@/components/log/LogTrends'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { usePet } from '@/lib/pet-context'
 import { loadDailyLog, loadLogsSince, type DailyLog, type LogSummary } from '@/lib/dailyLogs'
 import { addDays, formatDay, todayISO } from '@/lib/dates'
 import { errorMessage } from '@/lib/errors'
+
+// How far back the list of past days goes
+const HISTORY_DAYS = 90
 
 function LogPage() {
   const pet = usePet()
@@ -20,7 +21,7 @@ function LogPage() {
   //null = loaded, nobody has logged that day
   //a DailyLog object = loaded, and the log exists
   const [log, setLog] = useState<DailyLog | null | undefined>(undefined)
-  // The last 90 days, for Recent days and Trends; reloaded after each save
+  // Past days for the list; reloaded after each save
   const [recent, setRecent] = useState<LogSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -35,7 +36,7 @@ function LogPage() {
 
   const loadRecent = useCallback(async () => {
     try {
-      setRecent(await loadLogsSince(pet.id, addDays(todayISO(), -(WEIGHT_DAYS - 1))))
+      setRecent(await loadLogsSince(pet.id, addDays(todayISO(), -(HISTORY_DAYS - 1))))
     } catch (err) {
       setError(errorMessage(err, 'Could not load the history'))
     }
@@ -60,17 +61,7 @@ function LogPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        eyebrow="Daily notes"
-        title={`${pet.name}'s log`}
-        action={
-          <Button variant="outline" asChild>
-            <Link to="/report">
-              <FileText /> Vet report
-            </Link>
-          </Button>
-        }
-      />
+      <PageHeader title={`${pet.name}'s log`} />
 
       <Card>
         <CardHeader className="flex items-center justify-between gap-2">
@@ -104,17 +95,14 @@ function LogPage() {
       </Card>
 
       {recent && (
-        <>
-          <LogTimeline
-            logs={recent}
-            selected={date}
-            onSelect={(day) => {
-              goTo(day)
-              window.scrollTo({ top: 0, behavior: 'smooth' })
-            }}
-          />
-          <LogTrends logs={recent} />
-        </>
+        <LogTimeline
+          logs={recent}
+          selected={date}
+          onSelect={(day) => {
+            goTo(day)
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+          }}
+        />
       )}
     </div>
   )
